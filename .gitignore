@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sql.gz
+backup.log
+go-backup/backup
+go-backup/backup-linux-*

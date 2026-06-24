@@ -1,0 +1,56 @@
+name: Release
+
+# Triggers on any tag that looks like v1.2.3 or v1.2.3-beta.1
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+# Needed to create the GitHub Release and upload assets
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Reads the Go version directly from go-backup/go.mod
+      # so you never have to update the workflow when you bump Go.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go-backup/go.mod
+          cache-dependency-path: go-backup/go.sum
+
+      - name: Build binaries
+        working-directory: go-backup
+        run: |
+          GOOS=linux GOARCH=amd64 go build \
+            -ldflags="-s -w" \
+            -o backup-linux-amd64 .
+
+          GOOS=linux GOARCH=arm64 go build \
+            -ldflags="-s -w" \
+            -o backup-linux-arm64 .
+
+      - name: Generate checksums
+        working-directory: go-backup
+        run: |
+          sha256sum backup-linux-amd64 backup-linux-arm64 > checksums.txt
+          cat checksums.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          # Auto-generates release notes from merged PRs and commits
+          generate_release_notes: true
+          files: |
+            go-backup/backup-linux-amd64
+            go-backup/backup-linux-arm64
+            go-backup/run.sh
+            go-backup/checksums.txt
